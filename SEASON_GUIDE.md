@@ -6,11 +6,11 @@ The repo runs live this season. This is the operational handbook.
 
 ```bash
 # The weekly run: 3-GW planner, only this GW's moves are executed
-python scripts/gameweek.py --team-id <YOUR_ENTRY_ID> --horizon 3 --chip-plan "tc:11,bb:12"
+python scripts/gameweek.py --team-id <YOUR_ENTRY_ID> --horizon 3 --chip-plan "tc:16"
 # Cross-check: single-GW optimizer
 python scripts/gameweek.py --team-id <YOUR_ENTRY_ID> --skip-refresh
 # Apply (plans on the authenticated my-team state; commits in one go):
-python scripts/gameweek.py --team-id <YOUR_ENTRY_ID> --horizon 3 --chip-plan "tc:11,bb:12" --skip-refresh --apply --yes
+python scripts/gameweek.py --team-id <YOUR_ENTRY_ID> --horizon 3 --chip-plan "tc:16" --skip-refresh --apply --yes
 ```
 
 `--chip-plan` lists only chips already decided that fall inside the next three
@@ -32,8 +32,8 @@ again 1-2 h before. **Read the deadline from the API every time** (`events[].dea
 TV picks move deadlines after the calendar was built. Found 6 Nov 2026: GW10 had moved
 from Sat 7 Nov 14:30 to Fri 6 Nov 18:30 London, and GW11-14, 16-20 had all moved too
 (GW11 11:00 not 14:30; GW12 Fri 27 Nov; GW13 Tue 1 Dec; GW18 Tue 29 Dec; GW19 Fri 1 Jan;
-GW20 Tue 5 Jan). The calendar events for GW10-12 were corrected that day; GW13, 14, 16-20
-still carry the old times until the calendar edits are allowed. `--skip-refresh` is refused until the summaries postdate the
+GW20 Tue 5 Jan). The calendar events for GW10-12 were corrected that day and GW13-23 on
+27 Nov 2026 (GW21 and GW23 had moved to 11:00 in between); GW24-38 matched the API on 27 Nov. `--skip-refresh` is refused until the summaries postdate the
 last GW's final scores (09:00 UK the day after its last match).
 
 Flags: availability enters once, as a calibrated multiplier (75% flag → 0.40×,
@@ -111,7 +111,7 @@ GW through the rules engine, `scripts/backtest_horizon.py`), net points:
 - Prices: locked until GW1 deadline, then ±£0.1m/day at 00:00 UK; NEW official
   Price Change Predictor page (updates every 15 min) — useful before buying.
 
-## Chip plan (approved 2026-09-18, after GW5; re-cut 2026-10-23 after the missed GW7; GW9 missed too, so WC1 was PLAYED in GW10 on 6 Nov 2026, with TC1 GW11 and BB1 GW12 accepted the same day)
+## Chip plan (approved 2026-09-18, after GW5; re-cut 2026-10-23 after the missed GW7; GW9 missed too, so WC1 was PLAYED in GW10 on 6 Nov 2026, with TC1 GW11 and BB1 GW12 accepted the same day; GW11 was MISSED, so TC1 is still unused; BB1 was PLAYED in GW12 on 27 Nov 2026)
 
 Facts behind it: **no blank or double GW anywhere in GW1-19** (0 unscheduled
 fixtures on 2026-09-18), so first-half chips are single-GW plays worth roughly
@@ -121,10 +121,10 @@ Decision points are in Google Calendar (green events, like the deadlines).
 
 | Chip | Plan | Decision point |
 |------|------|----------------|
-| Triple Captain 1 | **GW11, Haaland home v Fulham (Sat 21 Nov, deadline 11:00 London)**, accepted with the Wildcard on 6 Nov. chip_eval 6 Nov: TC cal 4.6 at GW11, the highest left once GW10 took the WC (raw 6.9; GW13 and GW19 level on raw). GW7 was MISSED (no run, no chip). Fallback GW16 v Hull (H) | GW11 prep (Sat 21 Nov, 09:30) |
+| Triple Captain 1 | **GW11 MISSED (Sat 21 Nov): no run, the chip was not played** (GW7 was missed the same way). Plan of record is the approved fallback, **GW16, Haaland home v Hull (Sat 19 Dec, deadline 11:00 London)**. Proposal of 27 Nov, awaiting his word: pull it to **GW13, Haaland home v Leeds (Tue 1 Dec, deadline 18:30 London)** if he is unflagged and the bookmakers have him at about 50% or more to score, because every week it waits is a week it can be forgotten before the GW19 expiry. chip_eval 27 Nov: TC cal 3.0-4.3 in GW13-19 (raw 5.6-6.9), flat across weeks; the model no longer names Haaland as captain (form 2.0 after GW11), so read the timing from the bookmakers | GW13 prep (Tue 1 Dec, 17:00) |
 | Wildcard 1 | **PLAYED GW10 (Fri 6 Nov, 18:30 London)**, his choice from three options at 14:00. GW9 (the 23 Oct re-cut) was MISSED: no run, no transfers. chip_eval 6 Nov ranked GW10 > GW11 > GW12 (raw +20.1 / +15.9 / +11.6; cal +4.4 / +3.5 / +2.5). 11 moves, kept Haaland (C), Rice, Calafiori, Van Hecke; in Pickford, Kinsky, Gabriel (V), Virgil, De Cuyper, Groß, Tavernier, Rayan, Ndiaye, Kostoulas, McBurnie; bank 0.0m; planned 57.4 vs 52.4 without the chip. Applied 14:02 UTC with `--skip-refresh --apply --yes`, verified on my-team | done |
-| Bench Boost 1 | **GW12 (Fri 27 Nov, 18:30 London)** on the Wildcard squad, accepted with the Wildcard on 6 Nov: the bench (Kinsky, De Cuyper, Van Hecke, McBurnie) is four starters; chip_eval 6 Nov +7.4 raw at GW12 (first-half BB calibrates to +1-2, the weakest chip). Confirm at the GW12 prep with the real bench; GW17 (Boxing Day, bench xP 13.1 raw on the base plan) is the alternative if the bench thins | GW12 prep (Fri 27 Nov, 17:00) |
-| Free Hit 1 | Reactive (injury pile-up / bad fixture week). Hard fallback **GW18 (Tue 29 Dec)**, festive midweek rotation. **Never GW19**: FH there blocks FH2 in GW20 | Sat 26 Dec, GW17 prep |
+| Bench Boost 1 | **PLAYED GW12 (Fri 27 Nov, 18:30 London)**, as accepted on 6 Nov and confirmed at the prep: all four bench players had played 90 minutes in GW11 and none of the 15 was flagged. chip_eval 27 Nov: +9.71 raw / +6.99 cal at GW12 (bench xP 13.3) against 6.4-7.4 raw / 1.9-2.2 cal in GW13-19. With the 3 FTs: Gabriel > Justin (LEE DEF), Ndiaye > Rogers (CHE MID), Kostoulas > Calvert-Lewin (LEE FWD); Haaland (C, market pick, 24% anytime at Arsenal; the model had Rogers 4.9 v 4.2), Rogers (V); bank 0.6m; planned 65.2 vs 51.9 without the chip. Applied 15:30 UTC with `--chip-plan "bb:12" --captain Haaland --vice Rogers --skip-refresh --apply --yes`, verified on my-team (bboost active) | done |
+| Free Hit 1 | Reactive (injury pile-up / bad fixture week). Hard fallback **GW18 (Tue 29 Dec)**, festive midweek rotation. **Never GW19**: FH there blocks FH2 in GW20. chip_eval 27 Nov: FH v the no-chip plan is best at GW15 (+4.6 raw / 3.3 cal) and under 1.5 raw in GW16-19 | Sat 26 Dec, GW17 prep |
 | Second set (GW20-38) | Hold all four for the spring BGW/DGW map, revealed by the FA Cup R5 draw (~mid-Feb): WC2 the GW before the big DGW, BB on it, TC on a Haaland DGW, FH on the big BGW | mid-Feb 2027 |
 
 Rules that shaped it: one chip per GW (so TC GW7 and BB cannot share a week);
