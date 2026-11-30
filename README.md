@@ -12,7 +12,7 @@ python scripts/chip_eval.py --team-id <ENTRY_ID>              # value of every r
 python scripts/train_predictor.py --features-cache <f.parquet> --rebuild-cache --second-fold
 ```
 
-## Results (honest, leak-free)
+## Results
 
 **Predictor** — mean per-gameweek Spearman correlation between predicted and actual
 points, model trained only on earlier seasons:
@@ -20,7 +20,7 @@ points, model trained only on earlier seasons:
 | | 2024-25 holdout | 2025-26 holdout | 2026-27 live, GW1-5 |
 |---|---|---|---|
 | **Model of record (v5)** | **0.732** | **0.742** | **0.711** |
-| Leak-fixed LightGBM baseline | 0.719 | 0.726 | 0.685 |
+| Single-model LightGBM baseline | 0.719 | 0.726 | 0.685 |
 | FPL's own expected points (live) | — | — | 0.631 |
 
 **Season replays** — chip-free, the evaluation model trained only on seasons before
@@ -38,13 +38,6 @@ season-level differences under ~100 points are within the path noise of a single
 replay — including the chip schedules tested (a TC/BB/FH plan and a GW11 Wildcard
 moved the total by -145 to +84, averaging about zero), which is why chip timing
 stays a human decision informed by `chip_eval.py`.
-
-> **Withdrawn numbers.** Earlier versions of this README reported 2,918 / 3,171 on
-> 2024-25 and a 0.787 per-GW correlation. They came from a feature that leaked
-> post-match information: vaastav's `xP` is FPL's `ep_this` read after the
-> gameweek, when FPL has already recomputed it with that gameweek's own points.
-> The model now uses the previous gameweek's value (`fpl_xp_lag`), which is exactly
-> what is known at a deadline. Details: `reports/2026-27_gw1-5_review.md`.
 
 ## How it works
 
@@ -106,13 +99,22 @@ GW1-5 history.
 | [vaastav/Fantasy-Premier-League](https://github.com/vaastav/Fantasy-Premier-League) | 2016-17..2025-26 history |
 | [FotMob](https://data.fotmob.com) | prior-season passing/defence stats |
 | [The Odds API](https://the-odds-api.com) | player-prop odds (optional; live snapshots) |
-| [Understat](https://understat.com), [football-data.co.uk](https://football-data.co.uk) | research only — their per-match / h2h features are not in the model (not reliably servable at a deadline; neutral once leak-free) |
+| [Understat](https://understat.com), [football-data.co.uk](https://football-data.co.uk) | research only — their per-match / h2h features are not in the model (not reliably servable at a deadline, and neutral in testing) |
 
 ## Roadmap
 
 - [x] Rules engine, historical replay, 207-test rules suite
-- [x] Leak-free predictor with a minutes model (v5)
+- [x] Predictor with a minutes model (v5)
 - [x] MILP optimizer; multi-GW horizon planner with chip schedules
 - [x] Live 2026-27 operation with data-health checks and decision logs
 - [ ] Chip scheduler (chip timing is a human decision, `chip_eval.py` gives the numbers)
 - [ ] Better multi-week predictions and a bonus-points model
+
+## Correction (September 2026)
+
+Versions of this README before 25 September 2026 reported higher numbers (2,918 / 3,171
+on 2024-25 and a 0.787 per-GW correlation). One feature inflated them: vaastav's `xP` is
+FPL's `ep_this` read after the gameweek, when FPL has already recomputed it with that
+gameweek's own points. The model now uses the previous gameweek's value (`fpl_xp_lag`),
+which is exactly what is known at a deadline, and the results above are measured that
+way. Details: `reports/2026-27_gw1-5_review.md`.

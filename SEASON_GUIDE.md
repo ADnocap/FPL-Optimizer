@@ -41,7 +41,7 @@ Flags: availability enters once, as a calibrated multiplier (75% flag → 0.40×
 
 ### Why the planner is the default
 
-Leak-free season replays (evaluation model trained only on earlier seasons, every
+Season replays (evaluation model trained only on earlier seasons, every
 GW through the rules engine, `scripts/backtest_horizon.py`), net points:
 
 | | 2023-24 | 2024-25 | 2025-26 |
