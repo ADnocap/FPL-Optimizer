@@ -5,6 +5,18 @@ description: Run the weekly FPL pre-deadline routine — refresh live data, pred
 
 # Weekly gameweek routine (live 2026-27 season)
 
+## Who decides (his word, 1 Dec 2026)
+
+"yes the chip choice is yours, the goal for this project is for me to have almost no input".
+So Claude decides and he is told, not asked. Chips: explicit, and for good (Free Hit 1, the
+second set). Transfers and captain: Claude's reading of the goal he stated, not his words; he
+can overrule in a word. Never hand him options to choose from: decide, give the plan and the
+two or three numbers behind it, say plainly when a call is close. His one input is the fresh
+token, and pasting it means "submit the plan as presented" (the protocol since GW12). Nothing
+is ever submitted without a token he pasted for this gameweek. Every decision is written down
+with its numbers (the SEASON_GUIDE.md chip table, the live-season log) so the reasons can be
+read afterwards.
+
 ## Steps
 
 1. **Check the deadline first.** `GET https://fantasy.premierleague.com/api/bootstrap-static/`
@@ -22,7 +34,9 @@ description: Run the weekly FPL pre-deadline routine — refresh live data, pred
    The 3-GW planner is the primary recommendation: it beat the single-GW
    optimizer in every leak-free season replay (2023-24..2025-26, +60 to +149).
    `--chip-plan` = chips from SEASON_GUIDE.md that are decided and fall within
-   the next 3 GWs (e.g. `"tc:7"` from GW5-7). Never change the plan without the user.
+   the next 3 GWs (e.g. `"tc:7"` from GW5-7). The chip schedule is Claude's to set and to
+   change since 1 Dec 2026 (Who decides): write every change into SEASON_GUIDE.md with the
+   numbers, in the same turn.
    - Chip decision points: `python scripts/chip_eval.py --team-id 8737706` (the
      calibrated columns are the ones to trust; replays can't credit clearing
      injured players, so weigh the squad's actual problems).
@@ -37,9 +51,12 @@ description: Run the weekly FPL pre-deadline routine — refresh live data, pred
      (`--hit-margin`, default 0 — a margin of 2 lost in all three model-v5 season
      replays); the planner uses 4 + 4. Still mention every hit explicitly and
      compare with `--max-transfers <FTs>`.
-   - **Captaincy view**: model xPts vs FPL EP vs bookmaker P(goal). The call is the
-     user's — in GW1-5 the human/market captain beat the (then leaky) model's
-     every time. Never captain a flagged player.
+   - **Captaincy view**: model xPts vs FPL EP vs bookmaker P(goal). The call was the
+     user's until 1 Dec 2026 and is Claude's since (Who decides). Use all three
+     columns: in GW1-5 the human/market captain beat the (then leaky) model's every
+     time, so a model captain that both FPL EP and the bookmakers rank lower needs a
+     stated reason, and `--captain X --vice Y` takes the market pick instead. Never
+     captain a flagged player.
    - **Flags**: availability enters once, through the pool's calibrated
      multiplier (75% flag → 0.40x, 50% → 0.25x, 25% → 0.10x; in 2026-27 a 75%
      flag meant ~25% chance of playing). Point out flagged starters and whether
@@ -48,7 +65,8 @@ description: Run the weekly FPL pre-deadline routine — refresh live data, pred
 
 4. **Present**: transfers (out→in with prices), XI + formation, captain/vice,
    bench order, expected points, hit cost if any, the data-health status, and the
-   decision-log path. Apply only when the user says so, with the SAME flags as the
+   decision-log path. Apply once he has pasted a fresh token (that is his go: Who
+   decides), after a re-run on that hour's flags, with the SAME flags as the
    recommended run: `python scripts/gameweek.py --team-id 8737706 --horizon 3
    --chip-plan "<chips>" --apply --yes` (the planned chip for this GW is played; with
    the single-GW run pass `--chip <name>` in a chip week). It plans on the

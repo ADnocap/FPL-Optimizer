@@ -119,6 +119,10 @@ TC +8, BB +10-15, WC +15-25 — the second set is where the season is decided.
 Haaland's soft home fixtures: GW7 IPS, GW9 BHA, GW11 FUL, GW13 LEE, GW16 HUL.
 Decision points are in Google Calendar (green events, like the deadlines).
 
+**Who decides, since 1 Dec 2026: Claude.** His words that afternoon: "yes the chip choice is yours, the goal for this project is for me to have almost no input".
+Each chip decision goes into the table below with its numbers and its reasons, for and
+against; he supplies the login token and can overrule in a word.
+
 | Chip | Plan | Decision point |
 |------|------|----------------|
 | Triple Captain 1 | **GW13, Haaland home v Leeds (Tue 1 Dec, deadline 18:30 London): DECIDED 1 Dec 2026, apply pending his token.** He delegated the call that night ("I leave the chip choice to you after some research and all this"). Why now and not GW16 v Hull: chip_eval 1 Dec has TC at 6.89 raw / **6.40 cal** in GW13 against 7.76 raw / 4.19 cal in GW16 and 3.8-4.5 cal in every other week; the raw gap to the Hull game is under a point because City are not dominant (winless in five league games, 4/6 at home to Leeds); and holding it needs the Sat 19 Dec 11:00 deadline to be met with Haaland fit, where GW7 and GW11, the two weeks the chip was planned for, were both MISSED (waiting only pays above about a 70% chance of a clean GW16). Against: Leeds have the joint-best defence (9 conceded in 12) and the bookmakers give Haaland 44% to score, his highest in any logged run this season (42% at Villa and at Forest) but no banker. Haaland: unflagged, no yellow cards, first on penalties, 10 goals in 12, in every predicted XI of 30 Nov | GW13 apply (Tue 1 Dec, by 17:30) |
@@ -143,8 +147,17 @@ first-half chips die at the GW19 deadline.
 
 ## Known gaps (next build targets)
 
-1. **Chip scheduler**: chip weeks are a human decision; `chip_eval.py` prices them,
-   the planner plays around a given schedule.
+1. **Chip scheduler**: chip weeks were a human decision until 1 Dec 2026 and are
+   Claude's since (see the chip plan); `chip_eval.py` prices them, the planner plays
+   around a given schedule. The schedule itself is still chosen by reading the numbers,
+   not by an optimiser.
 2. **Haulers**: every model under-predicts 5+ point returns (~3 predicted vs ~7.8
    actual); captaincy relies on the captaincy view, not the point estimate alone.
 3. **Bonus/BPS module** and **price-change planning**: not modelled.
+4. **Unattended weekly run** (his goal, 1 Dec 2026: "almost no input"): two inputs are
+   left, the login token and someone starting the session. The stored token has only ever
+   died after the FPL site was opened in a browser (the browser's copy rotates it), so if
+   the team is read from the tracker on the portfolio site instead, the token should keep
+   rotating by itself and a scheduled run could plan and submit alone. Not built, and not
+   known: whether a refresh token also expires by age. It needs his yes first, because it
+   means submitting with nobody watching.
