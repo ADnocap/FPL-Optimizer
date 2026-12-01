@@ -74,6 +74,15 @@ description: Run the weekly FPL pre-deadline routine — refresh live data, pred
 - Model predictions empty → season files not rebuilt; run without `--skip-build`.
 - `element-summary refresh incomplete` → network hiccup; re-run (old files kept).
 - `--skip-refresh but the element summaries predate GW n` → run without it.
+- A run stopped mid-download (killed, PC short of memory) → just re-run within the hour: staged files
+  younger than an hour that parse are reused and only the missing players are fetched
+  (`refresh_element_summaries(resume=True)`; the refresh is stamped with the oldest reused file).
+- On the second PC (16 GB; OneDrive, Chrome, VS Code open) Claude Code stops a BACKGROUND run when
+  memory is low and the session is idle: twice at about 9 minutes into the download (30 Nov and
+  1 Dec 2026, the second time with 3.4 GB free). Run every step as an attended foreground command
+  (each is well under 10 minutes now that the download resumes), never as a background job.
+- `PermissionError ... 2026-27.staging` at the start → OneDrive holding the folder of a stopped run;
+  fixed 1 Dec 2026 (an empty locked directory is tolerated).
 - Understat/odds refresh WARNING → the data-health block will show the gap;
   odds come from football-data.co.uk (upcoming fixtures appear ~2 days before
   the weekend), props from The Odds API (paid plan; office Zscaler blocks it).

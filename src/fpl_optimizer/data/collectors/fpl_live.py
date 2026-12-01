@@ -30,6 +30,7 @@ import csv
 import json
 import logging
 import shutil
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -351,7 +352,47 @@ class LiveFPLCollector(BaseCollector):
     # Element summaries (force refresh — history grows every GW)
     # ------------------------------------------------------------------
 
-    def refresh_element_summaries(self, bootstrap: dict, max_workers: int = 4) -> None:
+    #: A stopped download may be resumed while its oldest staged file is younger
+    #: than this (seconds). Older than that, the staged files are thrown away.
+    RESUME_MAX_AGE_S = 3600
+
+    def _resumable_staging(self, staging: Path, bootstrap: dict) -> float | None:
+        """Keep what a stopped download left in *staging*, if it is safe to reuse.
+
+        Returns the oldest kept file's mtime (epoch seconds), or None when
+        nothing is kept and the caller must empty the directory. A file is kept
+        only if it belongs to a player still in the bootstrap and parses as an
+        element summary (the file being written when the run was killed may be
+        truncated). Nothing is kept once the oldest file is older than
+        ``RESUME_MAX_AGE_S``: results may have moved since.
+        """
+        files = list(staging.glob("*.json"))
+        if not files:
+            return None
+        if time.time() - min(f.stat().st_mtime for f in files) > self.RESUME_MAX_AGE_S:
+            return None
+        ids = {str(e["id"]) for e in bootstrap.get("elements", [])}
+        kept = []
+        for f in files:
+            ok = f.stem in ids
+            if ok:
+                try:
+                    ok = isinstance(json.loads(f.read_text(encoding="utf-8"))["history"], list)
+                except (OSError, ValueError, KeyError, TypeError):
+                    ok = False
+            if ok:
+                kept.append(f)
+            else:
+                f.unlink()
+        if not kept:
+            return None
+        logger.info("Element summaries: resuming a stopped download (%d of %d files kept)",
+                    len(kept), len(ids))
+        return min(f.stat().st_mtime for f in kept)
+
+    def refresh_element_summaries(
+        self, bootstrap: dict, max_workers: int = 4, resume: bool = True,
+    ) -> None:
         """Re-download every element summary, atomically.
 
         Downloads into a staging directory and only swaps it in when every
@@ -359,13 +400,31 @@ class LiveFPLCollector(BaseCollector):
         half-refreshed (the old code deleted everything first and then ignored
         failed downloads). Raises RuntimeError on any failure; the previous
         files stay in place.
+
+        ``resume``: a run that was stopped mid-download (the process killed, the
+        machine short of memory) leaves complete files in the staging directory.
+        They are reused when recent enough (see ``_resumable_staging``), only the
+        missing players are downloaded, and the refresh is then stamped with the
+        oldest reused file's time instead of "now", so ``--skip-refresh`` keeps
+        judging freshness honestly. ``resume=False`` always starts from scratch.
         """
         base = self.data_dir / "fpl_api" / "element_summaries"
         summary_dir = base / self.season
         tag = f"{self.season}.staging"
         staging = base / tag
-        if staging.exists():
-            shutil.rmtree(staging)
+        resumed_from: float | None = None
+        if staging.exists() and resume:
+            resumed_from = self._resumable_staging(staging, bootstrap)
+        if staging.exists() and resumed_from is None:
+            # Stale or unusable leftovers must go (the downloader would reuse
+            # them as if fresh), but the directory itself may stay: OneDrive or
+            # antivirus can hold a handle on it for a while after its files are
+            # deleted, and os.rmdir then fails with "Access is denied" (seen
+            # 2026-12-01). A file that cannot be removed still raises.
+            shutil.rmtree(staging, ignore_errors=True)
+            if staging.exists():
+                for leftover in staging.iterdir():
+                    leftover.unlink()
         # Reuse FPLAPICollector's threaded downloader via a staging season tag
         boot_dir = self.data_dir / "fpl_api" / "bootstrap"
         boot_dir.mkdir(parents=True, exist_ok=True)
@@ -404,9 +463,11 @@ class LiveFPLCollector(BaseCollector):
                 shutil.copy2(f, summary_dir / f.name)
             shutil.rmtree(staging, ignore_errors=True)
             logger.warning("Element summaries: directory swap failed; copied files instead")
-        (summary_dir / "_refreshed_utc.txt").write_text(
-            datetime.now(timezone.utc).isoformat(), encoding="utf-8"
+        refreshed = (
+            datetime.fromtimestamp(resumed_from, timezone.utc)
+            if resumed_from is not None else datetime.now(timezone.utc)
         )
+        (summary_dir / "_refreshed_utc.txt").write_text(refreshed.isoformat(), encoding="utf-8")
 
     def summaries_refreshed_utc(self) -> datetime | None:
         """When the element summaries were last fully refreshed (None if unknown)."""
