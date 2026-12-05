@@ -107,6 +107,33 @@ read afterwards.
 - After the GW completes, scores are final 09:00 UK the NEXT day (2026-27
   lockdown rule) — don't rebuild training data before that.
 
+## From a cloud session (first done for GW14, 5 Dec 2026)
+
+`data/`, `models/` and `.env` are gitignored and exist only on his PCs, so a cloud container
+starts with none of them. Everything except the token can be rebuilt in about 30 minutes:
+
+1. **Network**: the personal cloud environment `fpl-optimizer` allows `fantasy.premierleague.com`,
+   `account.premierleague.com` (the login behind `--apply`) and `data.fotmob.com`; the Default
+   environment refuses all three. GitHub raw (the vaastav history) is reachable in both. The Odds
+   API is not allowed and there is no `ODDS_API_KEY`: no props, no bookmaker column.
+2. **Install**: `pip install -e ".[dev]" pyarrow tqdm`. Not the `[data]` extra (pip backtracks for
+   minutes on it). pulp is pinned below 4 since that day: PuLP 4 breaks every MILP.
+3. **History** (2.5 min): `fpl_optimizer.data.downloader.download_season(s)` for 2016-17..2025-26,
+   then `FotMobCollector().collect_all(seasons=AVAILABLE_SEASONS[:-1])`.
+4. **Live season** (11 min): `python scripts/gameweek.py --team-id 8737706 --ep` takes the snapshot,
+   downloads the summaries and builds the season files; it needs no model and prints the EP plan.
+5. **Model** (12.5 min on 4 cores, all phases): the `/retrain` command with a scratch
+   `--features-cache`. On 5 Dec 2026 it gave 0.7418 / 0.7319 per-GW Spearman on the 2025-26 /
+   2024-25 holdouts (model of record: 0.742 / 0.732), 0.727 LIVE on GW1-13, 121 features. It is a
+   stand-in, not the model of record: the container has no props history, and 2026-27 `xP` only
+   for the GW whose snapshot it took itself (the PCs hold the snapshots of GW1-13).
+6. The usual runs with `--skip-refresh`, then the token as below (he pastes it in the chat; it is
+   written to the container's `.env`; extracting it needs a desktop browser).
+7. **Before the container is reclaimed**: `git add -f` the GW's files in
+   `data/live/2026-27/snapshots/` and `data/live/2026-27/decisions/` and push. The snapshot's
+   `ep_this` (the previous GW's xP) cannot be fetched after the deadline; a PC that took no
+   snapshot of its own for that GW needs these files copied into its `data/`.
+
 ## Weekly cadence (already in the user's Google Calendar, green events)
 
 Deadlines vary: Fri 19:30, Sat 11:00-15:30, some midweek — always read
