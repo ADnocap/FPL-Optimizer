@@ -133,6 +133,11 @@ starts with none of them. Everything except the token can be rebuilt in about 30
    `data/live/2026-27/snapshots/` and `data/live/2026-27/decisions/` and push. The snapshot's
    `ep_this` (the previous GW's xP) cannot be fetched after the deadline; a PC that took no
    snapshot of its own for that GW needs these files copied into its `data/`.
+8. **What he enters by hand cannot be checked before the deadline.** The public API hides a GW's
+   transfers and picks until that GW's deadline: on 5 Dec 2026 `entry/{id}/transfers/` listed
+   nothing for GW14 at 08:53 UTC although he had confirmed the transfer at 06:24 UTC, and he was
+   wrongly told (with a push notification) that it was missing. Without a token, do not report on
+   the state of his team; verify afterwards with `entry/{id}/event/{gw}/picks/`.
 
 ## Weekly cadence (already in the user's Google Calendar, green events)
 
