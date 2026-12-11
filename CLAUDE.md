@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 # Install in editable mode with dev dependencies
 pip install -e ".[dev]"          # also: .[prediction] .[optimizer] .[data]
 
-# Run all tests (653 as of 2026-12-11)
+# Run all tests (666 as of 2026-12-11)
 pytest
 
 # Run one area
@@ -42,10 +42,19 @@ expected gain of every remaining chip in every GW (numbers only — the chip pla
 in SEASON_GUIDE.md is a human decision; offline: `--entry-dir/--bootstrap/--fixtures`;
 refuses a model with the leaky same-GW `fpl_xp`).
 
-Retrain the model of record with `python scripts/train_predictor.py
---features-cache <file> --rebuild-cache --second-fold` (→ `models/prod_2026-27/`,
-outgoing model kept as `.prev`; RECIPE in the script is the only committed
-reproducible recipe; `/retrain` skill). Pre-v5 models (trained on the leaky
+Retrain with `python scripts/train_predictor.py --out models/retrain_<date>
+--features-cache <file> --rebuild-cache --second-fold` (a candidate directory, never
+straight into `models/prod_2026-27/`; RECIPE in the script is the only committed
+reproducible recipe; `/retrain` skill). A candidate is promoted by hand after three
+checks: the holdout gate, `scripts/compare_models.py` (rating shift by position on the
+upcoming gameweek) and `scripts/experiment_retrain_cadence.py` (walk-forward: does
+training on the season's gameweeks beat not doing so). Measured 11 Dec 2026: retraining
+more often buys no ranking (SEASON_GUIDE.md, "Data & retraining"), so there is no
+retrain schedule. The model of record is published as a GitHub release after every
+promotion (`scripts/model_release.py publish`, manifest `MODEL_OF_RECORD.json`) and
+installed anywhere with `scripts/model_release.py fetch`; `gameweek.py` prints a
+`Model:` line saying whether the model on disk is the published one. The feature
+cache loader refuses a cache with a season missing (`IncompleteFeatureBuild`). Pre-v5 models (trained on the leaky
 `fpl_xp`) live in `models/archive/` and are refused by the live leak guard.
 
 ## Architecture

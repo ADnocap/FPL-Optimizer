@@ -1,0 +1,22 @@
+{
+  "tag": "model-2026-09-25",
+  "asset": "prod_2026-27.zip",
+  "url": "https://github.com/ADnocap/FPL-Optimizer/releases/download/model-2026-09-25/prod_2026-27.zip",
+  "sha256": "bb1902fc5c6b0eb7bf559c9a2a88825adca3cb496d76cc2171c55e3ae782cede",
+  "size_bytes": 30608488,
+  "kind": "minutes_blend",
+  "trained_utc": "2026-09-25T02:16:03+00:00",
+  "current_season": "2026-27",
+  "current_season_gws": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "n_features": 121,
+  "holdout_gw_spearman": {
+    "2025-26": 0.7417,
+    "2024-25": 0.7321
+  }
+}

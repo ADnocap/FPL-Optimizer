@@ -131,8 +131,12 @@ starts with none of them. Everything except the token can be rebuilt in about 30
    then `FotMobCollector().collect_all(seasons=AVAILABLE_SEASONS[:-1])`.
 4. **Live season** (11 min): `python scripts/gameweek.py --team-id 8737706 --ep` takes the snapshot,
    downloads the summaries and builds the season files; it needs no model and prints the EP plan.
-5. **Model** (12.5 min on 4 cores, all phases): the `/retrain` command with a scratch
-   `--features-cache`. On 5 Dec 2026 it gave 0.7418 / 0.7319 per-GW Spearman on the 2025-26 /
+5. **Model: fetch the model of record, do not train one** (since 11 Dec 2026):
+   `python scripts/model_release.py fetch` downloads the published model (public GitHub
+   release named in `MODEL_OF_RECORD.json`, SHA-256 checked) into `models/prod_2026-27`; the
+   driver's `Model:` line must end "= the published model of record". Only if the fetch is
+   impossible: a stand-in (12.5 min on 4 cores, all phases), the `/retrain` command with a scratch
+   `--features-cache`, and then the stand-in rule below applies. On 5 Dec 2026 it gave 0.7418 / 0.7319 per-GW Spearman on the 2025-26 /
    2024-25 holdouts (model of record: 0.742 / 0.732), 0.727 LIVE on GW1-13, 121 features. It is a
    stand-in, not the model of record: the container has no props history, and 2026-27 `xP` only
    for the GW whose snapshot it took itself (the PCs hold the snapshots of GW1-13).
@@ -147,8 +151,10 @@ starts with none of them. Everything except the token can be rebuilt in about 30
    is an attacker 74 times in 76, so it said nothing about a defender against Haaland. So, on
    a stand-in: no chip, the free transfer is rolled unless a starter is flagged or out, and
    the captain is a midfielder or forward (the captain guard now does that part in code).
-   The real fix is to load the model of record in the container (`models/` is 82 MB and
-   gitignored; publishing it needs his yes).
+   The fix, in place since 11 Dec 2026 (his yes that evening): the model of record is published
+   after every retrain and fetched here (step 5), so no stand-in is needed. What a cloud run still
+   lacks is the bookmaker column: the Odds API key is a secret and its host is not on the cloud
+   environment's allow-list (both are his to add in the environment's settings).
 6. The usual runs with `--skip-refresh`, then the token as below (he pastes it in the chat; it is
    written to the container's `.env`; extracting it needs a desktop browser).
 7. **Before the container is reclaimed**: `git add -f` the GW's files in

@@ -88,10 +88,35 @@ GW through the rules engine, `scripts/backtest_horizon.py`), net points:
   Per-GW Spearman 0.742 / 0.732 on the 2025-26 / 2024-25 holdouts, 0.711 live GW1-5.
   Rollback: `models/prod_2026-27.prev`. Pre-v5 models (trained on the leaky
   same-GW xP) are in `models/archive/` and refused by the live leak guard.
-- **Retrain** at ~GW10, GW19 (before the chip expiry), GW30: `/retrain` skill, i.e.
-  `python scripts/train_predictor.py --features-cache <file> --rebuild-cache
-  --second-fold` (promotion gate in `.claude/skills/retrain/SKILL.md`). Nothing
-  beyond the FPL API is needed.
+  **Published** since 11 Dec 2026 as the GitHub release `model-2026-09-25`
+  (`MODEL_OF_RECORD.json` names it, with its SHA-256): `python scripts/model_release.py
+  fetch` installs it in a cloud session or a fresh clone; `publish` runs after every
+  promotion. The driver prints a `Model:` line and says so when the model on disk is
+  not the published one.
+- **Retrain: not on a schedule** (the GW10 / GW19 / GW30 plan is retired; measured
+  11 Dec 2026 with `scripts/experiment_retrain_cadence.py`, log in
+  `runs/retrain_cadence/`). Walk-forward: a model that never sees the season's
+  gameweeks against models retrained every 10 or every 5 gameweeks, each scored only
+  on the gameweeks after its cut.
+
+  | Season | Per-GW Spearman, every 5 v never | Top-10 actual points | What it did to top defenders |
+  |---|---|---|---|
+  | 2024-25 (GW6-38) | +0.0002 (se 0.0003) | +0.19 (se 0.13) | nothing (5.25 v 5.38, scored 4.79) |
+  | 2025-26 (GW6-38) | +0.0032 (se 0.0006) | +0.27 (se 0.18) | lifted them from 4.02 to 5.18 on rows that scored 4.71: the season DEFCON points arrived, the one case where retraining was right |
+  | 2026-27 (GW6-14) | -0.0011 (se 0.0006) | -0.10 (se 0.23) | lifted them from 4.72 to 5.19 on rows that scored 4.05 |
+
+  Every 10 gameweeks gives the same picture (+0.0001, +0.0029). So retraining more
+  often buys no ranking, and this season it over-rates the defenders the optimiser then
+  buys. A candidate trained through GW14 was built on 11 Dec and **not promoted**.
+  Retrain (a) before GW1, when a complete season joins the training set; (b) when the
+  scoring rules or the feature pipeline change; (c) otherwise only when the walk-forward
+  on the current season shows a gain. The procedure and the three checks a candidate
+  must pass are in `.claude/skills/retrain/SKILL.md`. Nothing beyond the FPL API is needed.
+- **Open question from the same test:** goalkeepers the model rates 4.5+ score about 0.8
+  less than rated in every season and every cut (5.02 v 4.05, 5.16 v 4.28, 4.62 v 3.00),
+  and this season's top defenders about 0.7 less even without retraining. The pooled
+  calibration curve stretches the top end for every position alike; a per-position
+  curve is the next thing to test. Until then the captain guard covers the armband.
 - **Lockdown rule**: GW scores are final 09:00 UK the morning after the GW's
   last match — never rebuild training data before that.
 

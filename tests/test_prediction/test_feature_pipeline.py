@@ -224,3 +224,37 @@ class TestDerivedFeatures:
         gw3 = df[(df["GW"] == 3) & (df["code"] == 100)].iloc[0]
         expected = gw3["pts_rolling_3"] - gw3["pts_rolling_10"]
         assert gw3["pts_form_delta"] == pytest.approx(expected)
+
+
+class TestFeatureCacheCompleteness:
+    """A cache with a requested season missing is never written and never loaded."""
+
+    def test_failed_season_writes_no_cache(self, pipeline_data_dir: Path, tmp_path: Path) -> None:
+        from fpl_optimizer.prediction.feature_pipeline import (
+            IncompleteFeatureBuild,
+            load_or_build_feature_cache,
+        )
+
+        cache = tmp_path / "features.parquet"
+        with pytest.raises(IncompleteFeatureBuild, match="2099-00"):
+            load_or_build_feature_cache(cache, pipeline_data_dir, ["2023-24", "2099-00"])
+        assert not cache.exists()
+
+    def test_cache_missing_a_season_is_refused_on_load(
+        self, pipeline_data_dir: Path, tmp_path: Path
+    ) -> None:
+        from fpl_optimizer.prediction.feature_pipeline import (
+            FEATURE_PIPELINE_VERSION,
+            IncompleteFeatureBuild,
+            load_or_build_feature_cache,
+        )
+
+        cache = tmp_path / "features.parquet"
+        df = load_or_build_feature_cache(cache, pipeline_data_dir, ["2023-24"])
+        assert cache.exists() and len(df)
+        # the same rows, labelled as if two seasons had been built
+        df.attrs = {"feature_pipeline_version": FEATURE_PIPELINE_VERSION,
+                    "seasons": ["2023-24", "2099-00"]}
+        df.to_parquet(cache)
+        with pytest.raises(IncompleteFeatureBuild, match="2099-00"):
+            load_or_build_feature_cache(cache, pipeline_data_dir, ["2023-24", "2099-00"])

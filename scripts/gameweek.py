@@ -95,6 +95,32 @@ def _fmt_player(eid: int, elements: dict, teams: dict, pts: dict) -> str:
     )
 
 
+def _model_of_record_line(model_dir: Path) -> str:
+    """Which model is predicting, and whether it is the published model of record
+    (MODEL_OF_RECORD.json, written by scripts/model_release.py publish)."""
+    import json
+
+    repo = Path(__file__).resolve().parent.parent
+    try:
+        meta = json.loads((model_dir / "metadata.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return f"Model: {model_dir.name} (no metadata.json)"
+    gws = meta.get("current_season_gws") or []
+    line = (f"Model: trained {str(meta.get('trained_utc'))[:10]} on the complete seasons"
+            + (f" + {meta.get('current_season')} GW{gws[0]}-{gws[-1]}" if gws else ""))
+    manifest = repo / "MODEL_OF_RECORD.json"
+    if not manifest.exists():
+        return line + " (nothing published yet: scripts/model_release.py publish)"
+    try:
+        published = json.loads(manifest.read_text(encoding="utf-8")).get("trained_utc")
+    except (OSError, ValueError):
+        return line + " (MODEL_OF_RECORD.json unreadable)"
+    if published == meta.get("trained_utc"):
+        return line + " = the published model of record."
+    return (line + f"\n!!! NOT the published model of record (trained {str(published)[:10]}): "
+            "after a retrain run scripts/model_release.py publish; anywhere else, fetch.")
+
+
 def _resolve_element(name_or_id: str, elements: dict[int, dict]) -> int:
     """web_name (case-insensitive, unique) or numeric element id -> element id."""
     if name_or_id.isdigit():
@@ -416,6 +442,8 @@ def main() -> None:
         print("    Fix the data (or read the recommendation with caution).\n")
     else:
         print("Data health: all model features populated like training.")
+    if not using_ep:
+        print(_model_of_record_line(args.model_dir))
 
     elements = {el["id"]: el for el in bootstrap["elements"]}
     teams = {t["id"]: t["short_name"] for t in bootstrap["teams"]}

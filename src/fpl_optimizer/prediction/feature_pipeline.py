@@ -508,6 +508,15 @@ class StaleFeatureCache(RuntimeError):
     """A feature cache was built by a different pipeline version / season set."""
 
 
+class IncompleteFeatureBuild(RuntimeError):
+    """A requested season is missing from a feature build or from a cache."""
+
+
+def _missing_seasons(df: pd.DataFrame, seasons: list[str]) -> list[str]:
+    built = set(df["season"].unique()) if len(df) and "season" in df.columns else set()
+    return [s for s in seasons if s not in built]
+
+
 def load_or_build_feature_cache(
     path: Path,
     data_dir: Path,
@@ -541,10 +550,25 @@ def load_or_build_feature_cache(
                 f"{path} holds seasons {meta.get('seasons')}, need {list(seasons)}: "
                 "rebuild it (--rebuild-cache)"
             )
+        missing = _missing_seasons(df, seasons)
+        if missing:
+            raise IncompleteFeatureBuild(
+                f"{path} has no rows for {missing}: rebuild it (--rebuild-cache)"
+            )
         logger.info("Loaded feature cache %s (built %s)", path, meta.get("built_utc"))
         return df
 
     df = FeaturePipeline(data_dir, IDResolver(data_dir), list(seasons)).build()
+    # build() logs a failed season and carries on. A cache with a season missing
+    # must never be written: training would run on fewer seasons without saying
+    # so (11 Dec 2026: four seasons failed with Errno 22 on files OneDrive had not
+    # downloaded yet, and a cache of 144k of 250k rows was written).
+    missing = _missing_seasons(df, seasons)
+    if missing:
+        raise IncompleteFeatureBuild(
+            f"the feature build produced no rows for {missing} (see the 'Failed to "
+            f"process season' errors above); no cache written to {path}"
+        )
     df.attrs = {
         "feature_pipeline_version": FEATURE_PIPELINE_VERSION,
         "seasons": list(seasons),
