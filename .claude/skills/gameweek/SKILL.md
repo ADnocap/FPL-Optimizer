@@ -57,6 +57,15 @@ read afterwards.
      time, so a model captain that both FPL EP and the bookmakers rank lower needs a
      stated reason, and `--captain X --vice Y` takes the market pick instead. Never
      captain a flagged player.
+   - **Captain guard (in the driver since 11 Dec 2026, `live/captain.py`)**: a goalkeeper
+     or defender keeps the armband, or the vice armband, only when the model has him 1.5
+     or more above the XI's best midfielder or forward; otherwise it goes to that attacker
+     and the output says so on a `Captain guard:` line. Built after GW14, when Silva (BOU
+     DEF) was captained ahead of Haaland and scored 1. On the two holdout seasons a
+     defender rated above an attacker by less than 1.5 did not outscore him (671 pairs:
+     0.0 actual on +0.3 predicted) and the guard cost nothing on random XIs (+0.04 a
+     gameweek, se 0.03); `scripts/experiment_captain_guard.py` has the numbers.
+     `--captain-margin 0` turns it off, `--captain X` overrides it.
    - **Flags**: availability enters once, through the pool's calibrated
      multiplier (75% flag → 0.40x, 50% → 0.25x, 25% → 0.10x; in 2026-27 a 75%
      flag meant ~25% chance of playing). Point out flagged starters and whether
@@ -127,6 +136,19 @@ starts with none of them. Everything except the token can be rebuilt in about 30
    2024-25 holdouts (model of record: 0.742 / 0.732), 0.727 LIVE on GW1-13, 121 features. It is a
    stand-in, not the model of record: the container has no props history, and 2026-27 `xP` only
    for the GW whose snapshot it took itself (the PCs hold the snapshots of GW1-13).
+   **The holdout gate does not prove a stand-in is safe at the deadline (found 11 Dec 2026).**
+   The GW14 stand-in matched the model of record on both holdouts and still rated that week's
+   defenders about a point higher than the model of record did (0.96 on average over the 39
+   defenders either model had at 3.0 or more; its six best players were all defenders, Haaland
+   seventh). Its buy (Van Hecke > Silva) and its captain (Silva 6.78 v Haaland 5.48; the model
+   of record, run on the same week from a PC: Silva 4.84, Haaland 5.28) both came from that,
+   and Silva scored 1. The line used to defend the pick ("over 51 gameweeks the model's top
+   pick and its best attacker scored the same") was a whole-pool figure in which the top pick
+   is an attacker 74 times in 76, so it said nothing about a defender against Haaland. So, on
+   a stand-in: no chip, the free transfer is rolled unless a starter is flagged or out, and
+   the captain is a midfielder or forward (the captain guard now does that part in code).
+   The real fix is to load the model of record in the container (`models/` is 82 MB and
+   gitignored; publishing it needs his yes).
 6. The usual runs with `--skip-refresh`, then the token as below (he pastes it in the chat; it is
    written to the container's `.env`; extracting it needs a desktop browser).
 7. **Before the container is reclaimed**: `git add -f` the GW's files in

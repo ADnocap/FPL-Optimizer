@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 # Install in editable mode with dev dependencies
 pip install -e ".[dev]"          # also: .[prediction] .[optimizer] .[data]
 
-# Run all tests (638 as of 2026-09-25)
+# Run all tests (653 as of 2026-12-11)
 pytest
 
 # Run one area
@@ -99,7 +99,9 @@ reconstructed purchase/selling prices, FT bank simulation, chips),
 calibrated `FLAG_MULTIPLIER` — 75% flag → 0.40x; `build_live_horizon_candidates`
 for the planner), `predict.py` (upcoming-GW and horizon predictions,
 `serving_health` data-health check vs `serving_reference.json`, leak guard
-`check_not_leaky`), `chip_inputs.py` (chip_eval glue: leak guard, DGW
+`check_not_leaky`), `captain.py` (captain guard: a GK/DEF keeps the armband or the
+vice armband only 1.5+ xPts above the XI's best MID/FWD; evidence in
+`scripts/experiment_captain_guard.py`), `chip_inputs.py` (chip_eval glue: leak guard, DGW
 blend, optional P(play) classifier `prediction/play_model.py`, offline entry).
 
 `cluster/` — SLURM scripts for the LaRuche cluster.

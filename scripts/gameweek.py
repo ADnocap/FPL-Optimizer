@@ -54,6 +54,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from fpl_optimizer.data.collectors.fpl_live import LiveFPLCollector
+from fpl_optimizer.live.captain import CAPTAIN_GUARD_MARGIN, apply_captain_guard
 from fpl_optimizer.live.pool import build_live_candidates
 from fpl_optimizer.live.predict import ep_reference, predict_upcoming_gw
 from fpl_optimizer.optimizer.squad_selection import select_squad
@@ -204,6 +205,10 @@ def main() -> None:
                              "must be in the recommended XI)")
     parser.add_argument("--vice", default=None, metavar="NAME_OR_ID",
                         help="override the MILP vice-captain (same rules)")
+    parser.add_argument("--captain-margin", type=float, default=CAPTAIN_GUARD_MARGIN,
+                        help="captain guard: a goalkeeper or defender keeps the armband "
+                             "only with this lead in xPts over the XI's best MID/FWD "
+                             "(0 = off; ignored with --captain; see live/captain.py)")
     parser.add_argument("--horizon", type=int, default=None, metavar="N",
                         help="multi-GW planner over N GWs (team mode only)")
     parser.add_argument("--chip-plan", default=None, metavar="SPEC",
@@ -523,8 +528,20 @@ def main() -> None:
             print("Transfers: none (roll the free transfer)")
         print()
 
-    # 3b. Captain override (bookmaker/EP signal has beaten the model's
-    # form-driven captain pick early season — see live-season notes).
+    # The chip this GW: --chip, or the planner's chip-plan entry for this GW
+    chip_used = result.chip if horizon_preds is not None else args.chip
+
+    # 3b. Captain guard (a goalkeeper or defender keeps the armband only with a
+    # clear lead over the best attacker of the XI: live/captain.py has the
+    # evidence), then the explicit override, which always wins.
+    guard_note = None
+    if not args.captain:
+        result, guard_note = apply_captain_guard(
+            result, {eid: el["element_type"] for eid, el in elements.items()}, shown,
+            margin=args.captain_margin,
+            captain_multiplier=3 if chip_used == "triple_captain" else 2,
+            names={eid: el["web_name"] for eid, el in elements.items()},
+        )
     if args.captain or args.vice:
         result = _override_captaincy(result, args.captain, args.vice, elements)
 
@@ -553,9 +570,9 @@ def main() -> None:
         print(f"  {elements[eid]['web_name']:<22}{tag:<5}{shown.get(eid, 0.0):>6.2f}"
               f"   {ep_next.get(eid, 0.0):>6.1f}   "
               + (f"{p_goal:>6.0%}" if p_goal is not None else "     -"))
+    if guard_note:
+        print(guard_note)
 
-    # The chip this GW: --chip, or the planner's chip-plan entry for this GW
-    chip_used = result.chip if horizon_preds is not None else args.chip
     if chip_used:
         print(f"\nChip {'planned' if horizon_preds is not None else 'evaluated'}"
               f" this GW: {chip_used}")
@@ -585,6 +602,7 @@ def main() -> None:
         "vice": result.vice_captain_id,
         "captain_override": args.captain,
         "vice_override": args.vice,
+        "captain_guard": guard_note,
         "chip": chip_used,
         "expected_points": result.objective_value,
         "expected_points_label": points_label,
